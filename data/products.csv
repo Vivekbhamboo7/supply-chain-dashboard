@@ -1,0 +1,13 @@
+product_id,product_name,category,unit_price,reorder_level
+P001,Wireless Mouse,Electronics,1299,40
+P002,Mechanical Keyboard,Electronics,3499,25
+P003,USB-C Hub,Electronics,2199,30
+P004,Office Chair,Furniture,8999,10
+P005,Standing Desk,Furniture,18999,6
+P006,Notebook Pack,Stationery,299,120
+P007,Gel Pen Set,Stationery,199,150
+P008,Water Bottle 1L,Lifestyle,599,80
+P009,Backpack,Lifestyle,1799,35
+P010,Yoga Mat,Lifestyle,999,45
+P011,Bluetooth Speaker,Electronics,2799,20
+P012,Desk Lamp,Furniture,1499,30

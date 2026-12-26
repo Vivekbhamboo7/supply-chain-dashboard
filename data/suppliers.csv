@@ -1,0 +1,6 @@
+supplier_id,supplier_name,region,base_lead_time_days
+S01,Apex Traders,North,4
+S02,Metro Supplies,West,6
+S03,SouthLine Distributors,South,5
+S04,EastBridge Goods,East,8
+S05,PrimeKart Wholesale,West,3
