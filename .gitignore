@@ -7,5 +7,6 @@ dist/
 venv/
 .env
 dashboard.html
+low_stock_alerts.csv
 *.log
 .DS_Store

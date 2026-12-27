@@ -50,6 +50,10 @@ python3 -m supply_chain_dashboard generate
 # Print the KPI report in the terminal
 python3 -m supply_chain_dashboard report
 
+# Export all low-stock alerts to low_stock_alerts.csv, largest shortfall first
+# Use --out PATH to choose a different file.
+python3 -m supply_chain_dashboard alerts
+
 # Build dashboard.html
 python3 -m supply_chain_dashboard build
 
