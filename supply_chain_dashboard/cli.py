@@ -3,10 +3,12 @@
   python -m supply_chain_dashboard generate   # regenerate sample CSVs
   python -m supply_chain_dashboard build      # build dashboard.html
   python -m supply_chain_dashboard report     # print KPI report
+  python -m supply_chain_dashboard alerts     # export low-stock alerts to CSV
 """
 from __future__ import annotations
 
 import argparse
+import csv
 from pathlib import Path
 
 from . import analytics, dashboard, generate_data
@@ -17,9 +19,10 @@ DATA_DIR = ROOT / "data"
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="supply_chain_dashboard")
-    parser.add_argument("command", choices=["generate", "build", "report"])
+    parser.add_argument("command", choices=["generate", "build", "report", "alerts"])
     parser.add_argument("--data", type=Path, default=DATA_DIR)
-    parser.add_argument("--out", type=Path, default=ROOT / "dashboard.html")
+    parser.add_argument("--out", type=Path,
+                        help="Output file for build (dashboard.html) or alerts (low_stock_alerts.csv)")
     args = parser.parse_args(argv)
 
     if args.command == "generate":
@@ -30,8 +33,22 @@ def main(argv: list[str] | None = None) -> int:
 
     conn = analytics.load_db(args.data)
     if args.command == "build":
-        path = dashboard.build_dashboard(conn, args.out)
+        path = dashboard.build_dashboard(conn, args.out or ROOT / "dashboard.html")
         print(f"Dashboard written to {path}")
+        return 0
+
+    if args.command == "alerts":
+        path = args.out or ROOT / "low_stock_alerts.csv"
+        # SQLite LIMIT -1 returns every alert, including those beyond the dashboard preview.
+        alerts = analytics.low_stock_alerts(conn, limit=-1)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=[
+                "product_name", "warehouse_region", "stock_on_hand", "reorder_level",
+            ])
+            writer.writeheader()
+            writer.writerows(alerts)
+        print(f"{len(alerts)} low-stock alerts written to {path}")
         return 0
 
     k = analytics.compute_kpis(conn)

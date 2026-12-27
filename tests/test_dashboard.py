@@ -1,12 +1,14 @@
+import csv
 import sqlite3
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from supply_chain_dashboard import analytics, dashboard, generate_data
+from supply_chain_dashboard import analytics, cli, dashboard, generate_data
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -127,6 +129,40 @@ class ScorecardAndAlertsTests(unittest.TestCase):
                  for a in analytics.product_availability(self.conn)}
         self.assertEqual(avail["Mouse"]["total_stock"], 50)
         self.assertEqual(avail["Mouse"]["warehouses_out"], 1)
+
+
+class AlertExportTests(unittest.TestCase):
+    header = ["product_name", "warehouse_region", "stock_on_hand", "reorder_level"]
+
+    def setUp(self):
+        self.conn = tiny_db()
+        self.addCleanup(self.conn.close)
+
+    def export(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                analytics, "load_db", return_value=self.conn):
+            out = Path(tmp) / "exports" / "alerts.csv"
+            self.assertEqual(cli.main(["alerts", "--out", str(out)]), 0)
+            with out.open(newline="", encoding="utf-8") as fh:
+                return list(csv.reader(fh))
+
+    def test_export_includes_all_alerts_in_shortfall_order(self):
+        self.conn.execute("UPDATE products SET product_name = ? WHERE product_id = 'P1'",
+                          ('Mouse, "Café"',))
+        self.conn.executemany("INSERT INTO inventory VALUES (?,?,?,?,?)", [
+            ("P2", f"Store {n}", 4, 5, "2025-02-01") for n in range(9)
+        ])
+        rows = self.export()
+        self.assertEqual(rows[0], self.header)
+        self.assertEqual(rows[1], ['Mouse, "Café"', "North", "0", "10"])
+        self.assertEqual(rows[2], ["Chair", "East", "3", "5"])
+        self.assertCountEqual(rows[3:], [
+            ["Chair", f"Store {n}", "4", "5"] for n in range(9)
+        ])
+
+    def test_export_at_reorder_level_has_only_the_header(self):
+        self.conn.execute("UPDATE inventory SET stock_on_hand = reorder_level")
+        self.assertEqual(self.export(), [self.header])
 
 
 class DashboardAndDataTests(unittest.TestCase):
